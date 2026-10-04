@@ -302,3 +302,59 @@ func TestConfig_DefaultConfig_HasHostSection(t *testing.T) {
 // Note: fstest.MapFS is available but embed.FS is a concrete type.
 // This variable is referenced to satisfy the import checker.
 var _ = fstest.MapFS{}
+
+// --- LoadFromEnvVars underscore-preserving keys ---
+
+func TestConfig_LoadFromEnvVars_UnderscoreLeafAlias(t *testing.T) {
+	svc := newTestConfigService()
+
+	t.Setenv("K2_TESTCFG_CLIENT_ID", "aliased-value")
+
+	err := svc.LoadFromEnvVars("test")
+	require.NoError(t, err)
+
+	// Fully dotted form, unchanged behavior.
+	assert.Equal(t, "aliased-value", svc.Get("testcfg.client.id"))
+
+	// Underscore-preserving form: the key a YAML config would define as
+	// `testcfg: { client_id: ... }`.
+	assert.Equal(t, "aliased-value", svc.Get("testcfg.client_id"))
+}
+
+func TestConfig_LoadFromEnvVars_UnderscoreLeafOverridesConfigValue(t *testing.T) {
+	svc := newTestConfigService()
+
+	require.NoError(t, svc.SetValue("testcfg2.client_id", "from-config"))
+	t.Setenv("K2_TESTCFG2_CLIENT_ID", "from-env")
+
+	err := svc.LoadFromEnvVars("test")
+	require.NoError(t, err)
+
+	assert.Equal(t, "from-env", svc.Get("testcfg2.client_id"))
+}
+
+func TestConfig_LoadFromEnvVars_DeepPathLeafAlias(t *testing.T) {
+	svc := newTestConfigService()
+
+	t.Setenv("K2_TESTCFG_SECTION_NESTED_CLIENT_ID", "deep-value")
+
+	err := svc.LoadFromEnvVars("test")
+	require.NoError(t, err)
+
+	assert.Equal(t, "deep-value", svc.Get("testcfg.section.nested.client_id"))
+	assert.Equal(t, "deep-value", svc.Get("testcfg.section.nested.client.id"))
+}
+
+func TestConfig_LoadFromEnvVars_SingleUnderscoreNoAlias(t *testing.T) {
+	svc := newTestConfigService()
+
+	t.Setenv("K2_TESTCFG_ISSUER", "single-value")
+
+	err := svc.LoadFromEnvVars("test")
+	require.NoError(t, err)
+
+	assert.Equal(t, "single-value", svc.Get("testcfg.issuer"))
+
+	// No junk flat key is registered for single-underscore names.
+	assert.Nil(t, svc.Get("testcfg_issuer"))
+}

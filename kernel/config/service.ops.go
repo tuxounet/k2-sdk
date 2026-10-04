@@ -100,6 +100,27 @@ func (s *Service) LoadFromEnvVars(source string) error {
 			}
 			s.GetLogger().DebugF("Set value from env var %s to %s", normalizedKey, envValue)
 
+			// Config keys written with underscores in YAML (e.g.
+			// `cognito.client_id`) used to be unreachable through
+			// environment variables: the normalization above maps
+			// K2_COGNITO_CLIENT_ID to `cognito.client.id` only, a different
+			// key than `cognito.client_id`. Also register the
+			// underscore-preserving variant — the last underscore stays
+			// inside the leaf key — so both naming schemes are overridable
+			// from the environment. For names with fewer than two
+			// underscores the variant is identical to the fully dotted key
+			// and is skipped.
+			leafKey := strings.TrimPrefix(envKey, envPrefix)
+			leafKey = strings.ToLower(leafKey)
+			if idx := strings.LastIndex(leafKey, "_"); idx > 0 && strings.Contains(leafKey[:idx], "_") {
+				underscoreKey := strings.ReplaceAll(leafKey[:idx], "_", ".") + leafKey[idx:]
+				err := s.SetValue(underscoreKey, envValue)
+				if err != nil {
+					return fmt.Errorf("failed to set value from env var %s: %v", envKey, err)
+				}
+				s.GetLogger().DebugF("Set value from env var %s to %s", underscoreKey, envValue)
+			}
+
 		}
 	}
 

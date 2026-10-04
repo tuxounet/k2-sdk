@@ -37,6 +37,11 @@ configService.LoadFromEnvVars("source-name")
 - Scans `os.Environ()` for variables prefixed with `K2_`
 - Normalizes key: strips `K2_` prefix, lowercases, replaces `_` with `.`
 - Example: `K2_HOST_INGRESS_PORT=8080` → `host.ingress.port = "8080"`
+- For names with two or more underscores, the value is ALSO registered under
+  the underscore-preserving variant where the last underscore stays inside the
+  leaf key: `K2_COGNITO_CLIENT_ID=xyz` sets both `cognito.client.id` and
+  `cognito.client_id` — YAML keys written with underscores (e.g. `client_id`)
+  are therefore overridable from the environment
 - Values are always strings from environment
 
 ## Dot-Notation Access
