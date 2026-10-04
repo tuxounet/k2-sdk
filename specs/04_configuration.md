@@ -11,11 +11,21 @@ The config service manages hierarchical YAML-based configuration with environmen
 ## Configuration Sources (in order of precedence)
 
 1. **Kernel defaults** — embedded in `kernel/config/defaults/default.yaml`
-2. **App config** — embedded YAML files in the app's `config/` directory
-3. **Component configs** — embedded YAML files per component
-4. **Environment variables** — prefixed with `K2_`
+2. **Component configs** — embedded YAML files per component
+3. **Controller configs** — embedded YAML files per controller
+4. **App config** — embedded YAML files in the app's `config/` directory
+5. **Environment variables** — prefixed with `K2_`
 
 Later sources override earlier ones (merge with override).
+
+## Load Timing
+
+The app service applies the app config and env vars in two passes during `Init()`:
+
+1. **Before controller construction** — so that controller constructors (invoked lazily by `component.GetControllers()`) observe final app-level and env-provided values.
+2. **After the component/controller config merge** — re-applied so they keep overriding embedded component/controller defaults (the second pass is idempotent: it re-merges the same sources).
+
+As a result, a controller constructor reading the config service sees kernel defaults, the app config and env vars. A controller's own embedded config is merged right after its construction and is consumable from `Init()` onwards.
 
 ## Loading from Embedded FS
 

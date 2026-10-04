@@ -11,6 +11,22 @@ func (s *Service) Init() error {
 	appLogger := s.GetLogger().CreateSubLogger(app.GetName())
 	app.SetLogger(appLogger)
 
+	// Apply app-level configuration and environment overrides BEFORE
+	// constructing controllers. Controller constructors run lazily inside
+	// component.GetControllers() below and commonly read the config service
+	// at construction time, so they must already observe these values.
+	// Both sources are applied again after the component/controller
+	// configuration merge to preserve the existing precedence:
+	// kernel defaults < component configs < controller configs < app config < env vars.
+	err := s.applyAppConfig()
+	if err != nil {
+		return err
+	}
+	err = s.applyEnvVars()
+	if err != nil {
+		return err
+	}
+
 	components := app.GetComponents()
 	for _, component := range components {
 
@@ -41,26 +57,59 @@ func (s *Service) Init() error {
 		}
 
 	}
-	config := app.GetConfig()
 
-	if config != nil {
-
-		s.GetLogger().TraceF("[INIT] init config for app %s", app.GetName())
-		err := s.getConfigService().LoadFromEmbedFS("app", "config", config)
-
-		if err != nil {
-			return fmt.Errorf("failed to load config for app %s: %w", app.GetName(), err)
-		}
-		s.GetLogger().TraceF("[INIT] inited config for app %s", app.GetName())
+	// Re-apply app-level configuration and environment overrides so they keep
+	// overriding embedded component/controller defaults (unchanged
+	// precedence). This second pass is idempotent: it re-merges the same
+	// sources, leaving the final config identical to a single late
+	// application while still making the values visible to constructors.
+	err = s.applyAppConfig()
+	if err != nil {
+		return err
+	}
+	err = s.applyEnvVars()
+	if err != nil {
+		return err
 	}
 
+	s.GetLogger().InfoF("[INIT] app %s loaded (%d components)", app.GetName(), len(components))
+	return nil
+}
+
+// applyAppConfig merges the app-level embedded configuration into the config
+// service. It is applied before controller construction (so constructors
+// observe app-level values) and re-applied after the component/controller
+// configuration merge (so the app configuration keeps overriding embedded
+// component/controller defaults).
+func (s *Service) applyAppConfig() error {
+	app := s.GetKernel().GetApp()
+	config := app.GetConfig()
+	if config == nil {
+		return nil
+	}
+
+	s.GetLogger().TraceF("[INIT] init config for app %s", app.GetName())
+	err := s.getConfigService().LoadFromEmbedFS("app", "config", config)
+	if err != nil {
+		return fmt.Errorf("failed to load config for app %s: %w", app.GetName(), err)
+	}
+	s.GetLogger().TraceF("[INIT] inited config for app %s", app.GetName())
+	return nil
+}
+
+// applyEnvVars overrides the configuration with K2_-prefixed environment
+// variables. Like the app configuration, it is applied before controller
+// construction (so constructors observe environment values) and re-applied
+// after the configuration merge (so environment variables keep the highest
+// precedence).
+func (s *Service) applyEnvVars() error {
+	app := s.GetKernel().GetApp()
 	s.GetLogger().TraceF("[INIT] load env vars for app %s", app.GetName())
 	err := s.getConfigService().LoadFromEnvVars("host")
 	if err != nil {
 		return fmt.Errorf("failed to load env vars for host: %w", err)
 	}
-
-	s.GetLogger().InfoF("[INIT] app %s loaded (%d components)", app.GetName(), len(components))
+	s.GetLogger().TraceF("[INIT] loaded env vars for app %s", app.GetName())
 	return nil
 }
 

@@ -1,0 +1,8 @@
+# App-level configuration fixture for tests.
+# `issuer` and `client_id` are meant to be overridden by the
+# K2_COGNITO_ISSUER / K2_COGNITO_CLIENT_ID environment variables;
+# `region` has no env override and proves app config visibility alone.
+cognito:
+  issuer: "https://issuer.from-app-config"
+  client_id: "client-from-app-config"
+  region: "eu-west-3"

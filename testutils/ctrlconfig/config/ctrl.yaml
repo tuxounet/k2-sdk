@@ -1,0 +1,6 @@
+# Controller-level configuration fixture for tests.
+# `override_key` is meant to be overridden by the K2_FIXTURE_OVERRIDE_KEY
+# environment variable, proving that env vars keep overriding embedded
+# controller defaults after the config merge.
+fixture:
+  override_key: "from-controller-config"
