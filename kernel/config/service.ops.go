@@ -98,7 +98,7 @@ func (s *Service) LoadFromEnvVars(source string) error {
 			if err != nil {
 				return fmt.Errorf("failed to set value from env var %s: %v", envKey, err)
 			}
-			s.GetLogger().DebugF("Set value from env var %s to %s", normalizedKey, envValue)
+			s.GetLogger().DebugF("Set value from env var %s to %v", normalizedKey, redactValue(normalizedKey, envValue))
 
 		}
 	}
