@@ -112,7 +112,7 @@ func (c *Service) SetValue(key string, value any) error {
 			}
 		}
 	}
-	c.GetLogger().DebugF("Set value at %s to %v", key, value)
+	c.GetLogger().DebugF("Set value at %s to %v", key, redactValue(key, value))
 
 	c.SetData("records", m)
 	return nil
