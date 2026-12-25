@@ -1,6 +1,7 @@
 package system
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -188,4 +189,33 @@ func TestJsonCommandOutput_InvalidJSON(t *testing.T) {
 
 	_, err := JsonCommandOutput[Result](cmd)
 	assert.Error(t, err)
+}
+
+func TestOsExecAndTailToLog_WithEnv(t *testing.T) {
+	log := testutils.NewMockLogger("test")
+	cmd := NewCmdCall(log, "sh", "-c", "echo $ANSIBLE_NO_TARGET_SYSLOG")
+	cmd.Env = []string{"ANSIBLE_NO_TARGET_SYSLOG=1"}
+
+	output, err := OsExecAndTailToLog(cmd)
+	assert.NoError(t, err)
+	assert.Equal(t, "1", strings.TrimSpace(string(output)))
+}
+
+func TestOsExecAndTailToLog_WithoutEnv(t *testing.T) {
+	log := testutils.NewMockLogger("test")
+	cmd := NewCmdCall(log, "sh", "-c", "echo $ANSIBLE_NO_TARGET_SYSLOG")
+
+	output, err := OsExecAndTailToLog(cmd)
+	assert.NoError(t, err)
+	assert.Empty(t, strings.TrimSpace(string(output)))
+}
+
+func TestRawCommandOutput_WithEnv(t *testing.T) {
+	log := testutils.NewMockLogger("test")
+	cmd := NewCmdCall(log, "sh", "-c", "echo $ANSIBLE_NO_TARGET_SYSLOG")
+	cmd.Env = []string{"ANSIBLE_NO_TARGET_SYSLOG=1"}
+
+	output, err := RawCommandOutput(cmd)
+	assert.NoError(t, err)
+	assert.Equal(t, "1", strings.TrimSpace(output))
 }

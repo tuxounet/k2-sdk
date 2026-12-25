@@ -285,6 +285,11 @@ func (p *PodmanEngine) renderProvisionContainerTask(definition types.ContainerDe
 		}
 	}
 
+	// Keep module invocation details (including secret env values) out of
+	// journald/syslog via ansible-core _log_invocation. Task-level attribute,
+	// not a module parameter: two-space indent on purpose.
+	task += "  no_log: true\n"
+
 	return task, nil
 }
 

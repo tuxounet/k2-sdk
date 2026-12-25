@@ -153,6 +153,10 @@ func (s *Service) execPlaybook(verb types.RunnerVerb) error {
 	cwd := s.GetKernel().GetRunDirectory()
 	cmdCall := system.NewCmdCall(s.GetLogger(), "ansible-playbook", "-i", inventoryPath, playbookPath, "--extra-vars", fmt.Sprintf("run_dir=%s", s.GetKernel().GetRunDirectory()))
 	cmdCall.Cwd = &cwd
+	// Belt and braces: even with no_log on rendered tasks, ansible-core logs
+	// module invocations to syslog/journald on the target unless this env var
+	// is set. Also covers providers and playbooks not rendered with no_log.
+	cmdCall.Env = []string{"ANSIBLE_NO_TARGET_SYSLOG=1"}
 
 	_, err = system.OsExecAndTailToLog(cmdCall)
 	if err != nil {

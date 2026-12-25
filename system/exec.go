@@ -14,7 +14,10 @@ type CmdCall struct {
 	Command string
 	Args    []string
 	Cwd     *string
-	log     types.ILogger
+	// Env extends the child process environment with additional entries.
+	// When empty, the child inherits the parent environment as-is.
+	Env []string
+	log types.ILogger
 }
 
 func NewCmdCall(log types.ILogger, command string, args ...string) *CmdCall {
@@ -38,6 +41,19 @@ func (c *CmdCall) String() string {
 	return out
 }
 
+// applyEnv extends the child process environment with the CmdCall-specific
+// entries. It must be called once per built exec.Cmd; when Env is empty the
+// child inherits the parent environment (nil cmd.Env).
+func (c *CmdCall) applyEnv(cmd *exec.Cmd) {
+
+	if len(c.Env) == 0 {
+		return
+	}
+
+	cmd.Env = append(os.Environ(), c.Env...)
+
+}
+
 func OsExec(query *CmdCall) error {
 
 	code, err := OsExecWithExitCode(query)
@@ -55,6 +71,7 @@ func OsExecWithExitCode(query *CmdCall) (int, error) {
 	query.log.TraceF("executing command: %s", query.String())
 
 	cmd := exec.Command(query.Command, query.Args...)
+	query.applyEnv(cmd)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	cmd.Stdin = os.Stdin
@@ -95,7 +112,7 @@ func OsExecAndTailToLog(query *CmdCall) ([]byte, error) {
 	query.log.TraceF("executing command: %s", query.String())
 
 	cmd := exec.Command(query.Command, query.Args...)
-
+	query.applyEnv(cmd)
 	strErrTailer := &cmdExecTail{log: query.log, stream: "stderr"}
 	stdOutTailer := &cmdExecTail{log: query.log, stream: "stdout"}
 	cmd.Stderr = strErrTailer
@@ -137,6 +154,7 @@ func OsStartAndTailToLog(query *CmdCall) (*exec.Cmd, error) {
 	query.log.TraceF("executing command: %s", query.String())
 
 	cmd := exec.Command(query.Command, query.Args...)
+	query.applyEnv(cmd)
 	strErrTailer := &cmdStartTail{log: query.log, stream: "stderr"}
 	stdOutTailer := &cmdStartTail{log: query.log, stream: "stdout"}
 	cmd.Stderr = strErrTailer
@@ -176,6 +194,7 @@ func RawCommandOutput(query *CmdCall) (string, error) {
 	query.log.TraceF("executing raw command: %s", query.String())
 
 	cmd := exec.Command(query.Command, query.Args...)
+	query.applyEnv(cmd)
 	if query.Cwd != nil {
 		cmd.Dir = *query.Cwd
 	}
