@@ -18,6 +18,7 @@ type ContainerDefinition struct {
 	Capacities *[]ContainerCapacity          `json:"capacities"`
 	Security   *ContainerDefinitionSecurity  `json:"security"`
 	Networks   *[]string                     `json:"network,omitempty"`
+	Optional   bool                          `json:"optional,omitempty"`
 }
 
 type ContainerDefinitionSecurity struct {
