@@ -70,6 +70,7 @@ func (p *PodmanEngine) renderProvisionContainerTask(definition types.ContainerDe
 	}
 
 	task := fmt.Sprintf("- name: container %s\n", definition.Name)
+	task += optionalIgnoreErrorsLine(definition.Optional)
 	task += fmt.Sprintf("  containers.podman.podman_container: #%s\n", definition.Name)
 	task += fmt.Sprintf("    state: %s\n", "started")
 	task += fmt.Sprintf("    name: %d-%s\n", definition.Order, definition.Name)
@@ -413,4 +414,11 @@ func (p *PodmanEngine) allocateLocalPort(definition types.ContainerDefinition, p
 	}
 
 	return record.LocalPort, nil
+}
+
+func optionalIgnoreErrorsLine(optional bool) string {
+	if optional {
+		return "  ignore_errors: true\n"
+	}
+	return ""
 }

@@ -69,6 +69,7 @@ func (p *DockerEngine) renderProvisionContainerTask(definition types.ContainerDe
 	}
 
 	task := fmt.Sprintf("- name: container %s\n", definition.Name)
+	task += optionalIgnoreErrorsLine(definition.Optional)
 	task += fmt.Sprintf("  community.docker.docker_container: #%s\n", definition.Name)
 	task += fmt.Sprintf("    state: %s\n", "started")
 	task += fmt.Sprintf("    name: %d-%s\n", definition.Order, definition.Name)
