@@ -30,14 +30,15 @@ func NewPodmanEngine(service runtimeTypes.IKernelService, portMapStore storesTyp
 }
 
 func (e *PodmanEngine) Setup() error {
-	e.logger.TraceF("Nuking up %s provider", e.Name)
+	e.logger.TraceF("Setting up %s provider", e.Name)
 
 	e.killRootlessPort()
+	e.cleanupOrphanCrun()
 
 	return nil
 }
 func (e *PodmanEngine) Nuke() error {
-	e.logger.TraceF("Setting up %s provider", e.Name)
+	e.logger.TraceF("Checking %s provider", e.Name)
 
 	_, err := e.listContainers()
 	if err != nil {
@@ -46,7 +47,7 @@ func (e *PodmanEngine) Nuke() error {
 		return err
 	}
 
-	e.logger.DebugF("%s provider setup done", e.Name)
+	e.logger.DebugF("%s provider check done", e.Name)
 	return nil
 
 }
