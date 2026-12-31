@@ -141,10 +141,25 @@ func (s *Service) execPlaybook(verb types.RunnerVerb) error {
 		return nil
 	}
 
-	// Invalidate cache immediately before execution starts
+	// Invalidate cache immediately before execution starts so an interrupted
+	// stop/teardown (e.g. systemd TimeoutStopSec SIGKILL) can never leave a
+	// stale start/provision checksum on disk.
 	err = s.invalidateVerbCache(verb)
 	if err != nil {
 		s.GetLogger().WarnF("failed to invalidate %s cache before execution: %s", verb, err.Error())
+	}
+	if verb == types.RunnerVerbStop {
+		if invErr := s.invalidateVerbCache(types.RunnerVerbStart); invErr != nil {
+			s.GetLogger().WarnF("failed to invalidate start cache before stop: %s", invErr.Error())
+		}
+	}
+	if verb == types.RunnerVerbTeardown {
+		if invErr := s.invalidateVerbCache(types.RunnerVerbStart); invErr != nil {
+			s.GetLogger().WarnF("failed to invalidate start cache before teardown: %s", invErr.Error())
+		}
+		if invErr := s.invalidateVerbCache(types.RunnerVerbProvision); invErr != nil {
+			s.GetLogger().WarnF("failed to invalidate provision cache before teardown: %s", invErr.Error())
+		}
 	}
 
 	paths := s.getPathsService()
