@@ -10,6 +10,7 @@
     definition: {{ toRawJson  $value }}
     wait: true
     wait_timeout: 60
+  when: remove_manifests | default(false) | bool
 {{ end }}
 
 - name: "Remove a k8s namespace {{ $namespace }}"
