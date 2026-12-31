@@ -69,7 +69,14 @@ func OsExecWithExitCode(query *CmdCall) (int, error) {
 		return -1, err
 	}
 
-	cmd.Wait()
+	err = cmd.Wait()
+	if err != nil {
+		var exitErr *exec.ExitError
+		if !errors.As(err, &exitErr) {
+			query.log.ErrorF("command %s failed to wait: %s", query.String(), err)
+			return -1, err
+		}
+	}
 	status := cmd.ProcessState.ExitCode()
 	query.log.TraceF("command %s exited with status %d", query.String(), status)
 

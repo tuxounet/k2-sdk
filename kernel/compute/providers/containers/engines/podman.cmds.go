@@ -33,11 +33,15 @@ func (e *PodmanEngine) listContainers() ([]*listPodmanContainerOutput, error) {
 	ret := []*listPodmanContainerOutput{}
 
 	for _, container := range out {
+		id, _ := container["Id"].(string)
+		image, _ := container["Image"].(string)
+		state, _ := container["State"].(string)
+		names, _ := container["Names"].([]any)
 		ret = append(ret, &listPodmanContainerOutput{
-			ID:    container["Id"].(string),
-			Image: container["Image"].(string),
-			State: container["State"].(string),
-			Names: container["Names"].([]any),
+			ID:    id,
+			Image: image,
+			State: state,
+			Names: names,
 		})
 
 	}
