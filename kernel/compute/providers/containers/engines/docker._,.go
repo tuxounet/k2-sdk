@@ -30,7 +30,9 @@ func NewDockerEngine(service runtimeTypes.IKernelService, portMapStore storesTyp
 }
 
 func (e *DockerEngine) Setup() error {
-	e.logger.TraceF("Nuking up %s provider", e.Name)
+	e.logger.TraceF("Setting up %s provider", e.Name)
+
+	e.cleanupStuckContainers()
 
 	return nil
 }

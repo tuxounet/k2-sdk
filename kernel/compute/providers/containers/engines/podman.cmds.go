@@ -137,10 +137,10 @@ func (e *PodmanEngine) cleanupOrphanCrun() {
 	}
 }
 
-// isStuckPodmanState reports whether a Podman container state indicates a
-// wedged lifecycle transition (e.g. left behind after a systemd SIGKILL during
-// stop) that prevents `podman start` / `podman_container` from converging.
-func isStuckPodmanState(state string) bool {
+// isStuckContainerState reports whether a container state indicates a wedged
+// lifecycle transition (e.g. left behind after a systemd SIGKILL during stop)
+// that prevents container start/recreate from converging.
+func isStuckContainerState(state string) bool {
 	switch strings.ToLower(strings.TrimSpace(state)) {
 	case "stopping", "removing", "dead", "unknown":
 		return true
@@ -159,7 +159,7 @@ func (e *PodmanEngine) cleanupStuckContainers() {
 	}
 
 	for _, c := range containers {
-		if !isStuckPodmanState(c.State) {
+		if !isStuckContainerState(c.State) {
 			continue
 		}
 		target := c.ID

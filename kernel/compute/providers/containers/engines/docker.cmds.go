@@ -60,3 +60,27 @@ type listDockerContainerOutput struct {
 	State string `json:"State"`
 	Names string `json:"Names"`
 }
+
+// cleanupStuckContainers force-removes Docker containers wedged in transitional
+// or broken states before `start.yaml` runs so they can be cleanly recreated.
+func (e *DockerEngine) cleanupStuckContainers() {
+	containers, err := e.listContainers()
+	if err != nil {
+		e.logger.WarnF("Skipping stuck container cleanup, listContainers failed: %s", err)
+		return
+	}
+
+	for _, c := range containers {
+		if !isStuckContainerState(c.State) {
+			continue
+		}
+		target := c.ID
+		if target == "" {
+			continue
+		}
+		e.logger.WarnF("Force-removing stuck docker container id=%s state=%s names=%s", target, c.State, c.Names)
+		if err := system.OsExec(e.withDockerCliCmd("rm", "-f", target)); err != nil {
+			e.logger.WarnF("Failed to force-remove stuck container %s: %s", target, err)
+		}
+	}
+}
