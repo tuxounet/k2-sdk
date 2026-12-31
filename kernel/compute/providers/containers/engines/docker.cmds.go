@@ -6,7 +6,7 @@ import (
 	"github.com/tuxounet/k2-sdk/system"
 )
 
-func (e *DockerEngine) withPodmanCliCmd(args ...string) *system.CmdCall {
+func (e *DockerEngine) withDockerCliCmd(args ...string) *system.CmdCall {
 	log := e.logger.CreateSubLogger("exec")
 	cmdCall := system.NewCmdCall(log, "docker", args...)
 
@@ -17,7 +17,7 @@ func (e *DockerEngine) withPodmanCliCmd(args ...string) *system.CmdCall {
 
 func (e *DockerEngine) listContainers() ([]*listDockerContainerOutput, error) {
 
-	raw, err := system.RawCommandOutput(e.withPodmanCliCmd("ps", "--all", "--format", "json"))
+	raw, err := system.RawCommandOutput(e.withDockerCliCmd("ps", "--all", "--format", "json"))
 	if err != nil {
 		e.logger.ErrorF("%s provider listContainers failed: %s", e.Name, err)
 		return nil, err

@@ -1,6 +1,8 @@
 package playbooks
 
 import (
+	"fmt"
+
 	"github.com/tuxounet/k2-sdk/system"
 )
 
@@ -22,8 +24,9 @@ func (p *Provider) Setup() error {
 	}
 
 	if exit != 0 {
-		p.GetLogger().ErrorF("%s provider isReady failed: exit code %d", ProviderKey, exit)
-		return nil
+		err := fmt.Errorf("%s provider isReady failed: exit code %d", ProviderKey, exit)
+		p.GetLogger().ErrorF("%s", err)
+		return err
 	}
 
 	p.GetLogger().DebugF("%s provider setup done", ProviderKey)

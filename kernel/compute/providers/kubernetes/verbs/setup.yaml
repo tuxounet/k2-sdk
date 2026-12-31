@@ -21,7 +21,7 @@
 - name: download kind binary
   ansible.builtin.get_url:
     url: https://kind.sigs.k8s.io/dl/v0.29.0/kind-linux-{{ "{{" }} version_arch {{ "}}" }}
-    dest: '{{ "{{" }} run_dir {{ "}}/bin/kind" }}'
+    dest: '{{ "{{" }} run_dir {{ "}}" }}/bin/kind'
     mode: "0755"
   register: kind_download
 
@@ -71,5 +71,3 @@
   environment:
     HOME: '{{ "{{" }} run_dir {{ "}}" }}/home'
   register: kind_create_result
-
--
