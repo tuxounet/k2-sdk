@@ -149,6 +149,14 @@ func (s *Service) execPlaybook(verb types.RunnerVerb) error {
 
 	paths := s.getPathsService()
 	playbookPath := paths.CominePath("etc", "compute", fmt.Sprintf("%s.yaml", verb))
+	rootStore, err := s.getRootStore()
+	if err == nil {
+		if content, readErr := rootStore.ReadObject(playbookPath); readErr == nil && strings.Contains(string(content), "  tasks: []\n") {
+			s.GetLogger().DebugF("[SKIP] skipping empty %s playbook (no tasks)", verb)
+			return nil
+		}
+	}
+
 	inventoryPath := paths.CominePath("etc", "compute", "inventory")
 	cwd := s.GetKernel().GetRunDirectory()
 	cmdCall := system.NewCmdCall(s.GetLogger(), "ansible-playbook", "-i", inventoryPath, playbookPath, "--extra-vars", fmt.Sprintf("run_dir=%s", s.GetKernel().GetRunDirectory()))
