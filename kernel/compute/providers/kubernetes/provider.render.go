@@ -4,7 +4,7 @@ import (
 	"embed"
 	"fmt"
 	"net/http"
-	"path/filepath"
+	"path"
 
 	"github.com/gin-gonic/gin"
 	"github.com/tuxounet/k2-sdk/kernel/compute/providers/kubernetes/types"
@@ -221,13 +221,13 @@ func walkTemplates(fs *embed.FS) (map[string]any, error) {
 		}
 
 		for _, entry := range entries {
-			fullPath := entry.Name()
+			entryPath := path.Join(dir, entry.Name())
 			if entry.IsDir() {
-				if err := readDirRecursive(filepath.Join(dir, fullPath)); err != nil {
+				if err := readDirRecursive(entryPath); err != nil {
 					return err
 				}
 			} else {
-				content, err := fs.ReadFile(filepath.Join(dir, fullPath))
+				content, err := fs.ReadFile(entryPath)
 				if err != nil {
 					continue
 				}
@@ -236,7 +236,7 @@ func walkTemplates(fs *embed.FS) (map[string]any, error) {
 					return fmt.Errorf("failed to load yaml from string: %w", err)
 				}
 
-				templates[filepath.Join(dir, fullPath)] = tpl
+				templates[entryPath] = tpl
 			}
 		}
 		return nil
@@ -287,7 +287,7 @@ func (p *Provider) allocateIngressPort(ingressPath string, serviceNamespace stri
 
 	err = p.getPortsForwardsStore().SetValue(allRecords)
 	if err != nil {
-		p.GetLogger().ErrorF("Failed to write portmaps: %w", err)
+		p.GetLogger().ErrorF("Failed to write portmaps: %s", err)
 		return -1, err
 	}
 
@@ -325,7 +325,7 @@ func (p *Provider) allocateLocalPort(localPort int, serviceNamespace string, ser
 
 	err = p.getPortsForwardsStore().SetValue(allRecords)
 	if err != nil {
-		p.GetLogger().ErrorF("Failed to write portmaps: %w", err)
+		p.GetLogger().ErrorF("Failed to write portmaps: %s", err)
 		return err
 	}
 
@@ -361,7 +361,7 @@ func (p *Provider) getIngressHandler(localPort int) (gin.HandlerFunc, error) {
 				if !forwarder.IsReady() {
 					err = forwarder.Mount()
 					if err != nil {
-						p.GetLogger().ErrorF("Failed to mount forwarder: %w", err)
+						p.GetLogger().ErrorF("Failed to mount forwarder: %s", err)
 						c.Status(http.StatusBadGateway)
 						return
 					}
@@ -369,7 +369,7 @@ func (p *Provider) getIngressHandler(localPort int) (gin.HandlerFunc, error) {
 
 				err = forwarder.ForwardRequest(c)
 				if err != nil {
-					p.GetLogger().ErrorF("Failed to forward request: %w", err)
+					p.GetLogger().ErrorF("Failed to forward request: %s", err)
 					c.Status(500)
 					return
 				}

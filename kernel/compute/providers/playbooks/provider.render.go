@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/tuxounet/k2-sdk/kernel/compute/providers/playbooks/types"
@@ -197,7 +198,12 @@ func (p *Provider) renderPlaybookFilesProvision(definition *types.PlaybookDefini
 		}
 	}
 
+	sortedSubdirs := make([]string, 0, len(subdirs))
 	for subdir := range subdirs {
+		sortedSubdirs = append(sortedSubdirs, subdir)
+	}
+	sort.Strings(sortedSubdirs)
+	for _, subdir := range sortedSubdirs {
 		for _, parentDir := range []struct{ name, path string }{
 			{"templates", templatesDir},
 			{"files", filesDir},
@@ -212,7 +218,13 @@ func (p *Provider) renderPlaybookFilesProvision(definition *types.PlaybookDefini
 	}
 
 	// Process PlaybookFileDefinition files (text with Jinja2 interpolation)
-	for relPath, fileDef := range definition.Files {
+	sortedFileKeys := make([]string, 0, len(definition.Files))
+	for relPath := range definition.Files {
+		sortedFileKeys = append(sortedFileKeys, relPath)
+	}
+	sort.Strings(sortedFileKeys)
+	for _, relPath := range sortedFileKeys {
+		fileDef := definition.Files[relPath]
 		templatePath := paths.CominePath(templatesDir, relPath)
 		targetPath := paths.CominePath(filesDir, relPath)
 		mode := fileDef.Mode
