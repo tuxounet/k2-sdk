@@ -34,6 +34,7 @@ func (e *PodmanEngine) Setup() error {
 
 	e.killRootlessPort()
 	e.cleanupOrphanCrun()
+	e.cleanupStuckContainers()
 
 	return nil
 }

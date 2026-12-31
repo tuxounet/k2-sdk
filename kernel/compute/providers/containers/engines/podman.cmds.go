@@ -136,3 +136,39 @@ func (e *PodmanEngine) cleanupOrphanCrun() {
 		}
 	}
 }
+
+// isStuckContainerState reports whether a container state indicates a wedged
+// lifecycle transition (e.g. left behind after a systemd SIGKILL during stop)
+// that prevents container start/recreate from converging.
+func isStuckContainerState(state string) bool {
+	switch strings.ToLower(strings.TrimSpace(state)) {
+	case "stopping", "removing", "dead", "unknown":
+		return true
+	default:
+		return false
+	}
+}
+
+// cleanupStuckContainers force-removes Podman containers wedged in transitional
+// or broken states before `start.yaml` runs so they can be cleanly recreated.
+func (e *PodmanEngine) cleanupStuckContainers() {
+	containers, err := e.listContainers()
+	if err != nil {
+		e.logger.WarnF("Skipping stuck container cleanup, listContainers failed: %s", err)
+		return
+	}
+
+	for _, c := range containers {
+		if !isStuckContainerState(c.State) {
+			continue
+		}
+		target := c.ID
+		if target == "" {
+			continue
+		}
+		e.logger.WarnF("Force-removing stuck podman container id=%s state=%s names=%v", target, c.State, c.Names)
+		if err := system.OsExec(e.withPodmanCliCmd("rm", "-f", target)); err != nil {
+			e.logger.WarnF("Failed to force-remove stuck container %s: %s", target, err)
+		}
+	}
+}
