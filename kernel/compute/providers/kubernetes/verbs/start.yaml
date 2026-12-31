@@ -46,6 +46,7 @@
           metadata:
             annotations:
               kubectl.kubernetes.io/restartedAt: "{{ "{{" }} now(utc=true) {{ "}}" }}"
+  when: force_restart | default(false) | bool
 {{ end -}}
 {{ end }}
 

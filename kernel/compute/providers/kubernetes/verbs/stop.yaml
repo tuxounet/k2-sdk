@@ -21,4 +21,5 @@
     kind: Namespace
     wait: true
     wait_timeout: 60
+  when: delete_namespace | default(false) | bool
     
