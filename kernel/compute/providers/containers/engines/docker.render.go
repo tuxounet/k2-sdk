@@ -3,6 +3,7 @@ package engines
 import (
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/tuxounet/k2-sdk/kernel/compute/providers/containers/types"
@@ -106,7 +107,13 @@ func (p *DockerEngine) renderProvisionContainerTask(definition types.ContainerDe
 
 	if definition.Env != nil {
 		task += "    env:\n"
-		for key, value := range definition.Env {
+		envKeys := make([]string, 0, len(definition.Env))
+		for key := range definition.Env {
+			envKeys = append(envKeys, key)
+		}
+		sort.Strings(envKeys)
+		for _, key := range envKeys {
+			value := definition.Env[key]
 			if strings.Contains(value, "\n") {
 				task += fmt.Sprintf("      %s: |\n", key)
 				for _, line := range strings.Split(value, "\n") {
@@ -257,7 +264,7 @@ func (p *DockerEngine) renderProvisionContainerTask(definition types.ContainerDe
 				localPort, err := p.allocateLocalPort(definition, containerPort)
 
 				if err != nil {
-					p.logger.ErrorF("Failed to register ingress: %s on definition %s %s", err, definition.Name, definition.Order)
+					p.logger.ErrorF("Failed to register ingress: %s on definition %s (%d)", err, definition.Name, definition.Order)
 					return "", err
 				}
 
@@ -273,7 +280,7 @@ func (p *DockerEngine) renderProvisionContainerTask(definition types.ContainerDe
 					}
 					err = p.ingressRegistar(ingressDef)
 					if err != nil {
-						p.logger.ErrorF("Failed to register ingress: %s on definition %s %s", err, definition.Name, definition.Order)
+						p.logger.ErrorF("Failed to register ingress: %s on definition %s (%d)", err, definition.Name, definition.Order)
 						return "", err
 					}
 
@@ -320,7 +327,13 @@ func (p *DockerEngine) renderProvisionContainerFilesTask(definition types.Contai
 		fileProvisionTasks += fmt.Sprintf("    path: %s\n", initFolder)
 		fileProvisionTasks += fmt.Sprintf("    state: directory%s\n", "")
 
-		for containerPath, file := range files {
+		sortedPaths := make([]string, 0, len(files))
+		for containerPath := range files {
+			sortedPaths = append(sortedPaths, containerPath)
+		}
+		sort.Strings(sortedPaths)
+		for _, containerPath := range sortedPaths {
+			file := files[containerPath]
 			fileFolder := paths.GetDirName(containerPath)
 			fileFolderPath := paths.CominePath(initFolder, fileFolder)
 			targetFile := paths.CominePath(initFolder, containerPath)
